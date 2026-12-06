@@ -102,7 +102,7 @@ An ATTACKS object is not a verdict; any attack test in `attacks.json` that does 
 ### D4. Fix rounds and exits
 
 - **Round 1:** same model, high effort. The builder changes only what the findings require.
-- **Round 2:** Opus at high effort. After round 2 the card is stuck, and the lead re-cards it (split, clarify, or add a dependency). There is never a round 3.
+- **Round 2:** Opus at high effort. After round 2 the card is stuck, and the lead re-cards it (split, clarify, or add a dependency), at most twice for the same work; after that it is parked for the owner (part 2, C1). There is never a round 3.
 - **DISPUTE:** the builder disagrees with a finding. The architect rules once per round: uphold or overturn, with a reason and cited lines. A second DISPUTE in the same round after a ruling makes the card stuck, with no second architect call. Builders disagree through DISPUTE, never in code.
 - **NEED:** a missing input, a default not allowed, or a file outside scope. A NEED whose `defaults_used` holds a default outside `defaults_allowed` returns as parked. The lead does one of three things:
   - re-cards it with `npm run factory:card -- new <file> --replaces T-x` (widening `may_touch` is always a re-card; `--replaces` rewrites `depends_on` in every card that names T-x);
@@ -296,6 +296,7 @@ COMMIT_HISTORY.md is frozen rather than deleted, because `infra/ci/phone-scan-ex
 - run ids in flight;
 - the wave and train in flight;
 - card counts by state;
+- cards that fold set stuck for two null results in a row (part 2, C1);
 - audit status;
 - governor percentage;
 - open alarms;

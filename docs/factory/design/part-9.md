@@ -144,9 +144,9 @@ History only: master-prompt.md and first-run.md are canonical; where this sectio
 > 2. Start Workflow({scriptPath: ".claude/workflows/build-wave.js", args: {wave: <W>, sha: <sha>, builders: <builders from make>, gates: 2}}) and record `npm run factory:state -- note "run <id> wave <W>"`.
 > 3. Repeat `npm run factory:heartbeat -- --wave <W> --sleep 540` until it prints done. Never end your turn while a workflow runs, never use any other command to wait, and never let ten minutes pass without a heartbeat call.
 > 4. Read the wave summary that the heartbeat prints, which comes from `ops/waves/<W>.result.json`. Then handle each card that is not queued:
->    - stuck: ask the planner for a re-card (split, clarify or add a dependency); never a third fix round;
+>    - stuck: ask the planner for a re-card (split, clarify or add a dependency); never a third fix round, and never a third re-card of the same work (park it for the owner);
 >    - need: resolve it within the card's rules, or park it as an owner item;
->    - halted: read why, then fix the cause through a factory card, or stop.
+>    - halted: read why, then fix the cause through a factory card, or stop. A card that fold set stuck for two nulls in a row is re-carded like any stuck card.
 > 5. If 50 or more cards have merged since the last re-check, run ".claude/workflows/recheck.js" the same way. After the first 20 cards, run `npm run factory:usage -- calibrate` for the kill check. If it fails, stop new waves and put the four choices to the owner.
 > 6. `npm run factory:state -- fold <W>`, then `npm run factory:ledger -- commit "wave <W>"`, then `npm run factory:ledger -- push`.
 > 7. In an unattended shift, run `rm ops/LEAD.lock` and end. In an interactive session, return to session-start step 1 unless the owner said stop.

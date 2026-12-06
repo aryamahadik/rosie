@@ -124,7 +124,7 @@ Each card is a JSON file, `ops/cards/T-xxxx.json`. JSON is used because models r
 
 **Side states:** fix-1, fix-2, stuck, need, dispute, rebase, culprit, parked (waiting on an owner decision), deferred.
 
-**Who sets them.** `wave make` sets each picked card to building. `npm run factory:state -- fold` reads the wave's result file and sets each card's state, round and sha: building cards that did not queue go back to ready, or to their stuck, need or parked state. fold is idempotent per run name plus result-file hash and prints 'already folded' on a repeat. npm run factory:card -- unpark <id> '<words>' sets a parked or need card ready and keeps its round. The next build continues that round from the branch head; a head with no Round: trailer is a human commit and is built on as it is. So a met need costs no fix round. card new --replaces <old> rewrites depends_on in every card that names <old>.
+**Who sets them.** `wave make` sets each picked card to building. `npm run factory:state -- fold` reads the wave's result file and sets each card's state, round and sha: building cards that did not queue go back to ready, or to their stuck, need or parked state. A card whose result is null in a wave that did not halt gets a strike; at its second strike in a row fold sets it stuck ('no agent result twice') instead of ready, so it is re-carded, not built a third time (a halted wave gives no strikes; A-HALT2 covers repeated halts). fold is idempotent per run name plus result-file hash and prints 'already folded' on a repeat. npm run factory:card -- unpark <id> '<words>' sets a parked or need card ready and keeps its round. The next build continues that round from the branch head; a head with no Round: trailer is a human commit and is built on as it is. So a met need costs no fix round. card new --replaces <old> rewrites depends_on in every card that names <old>. It refuses a third re-card of the same work (two 'Replaced by' notes back); that card is parked for the owner instead.
 
 ### C2. A wave is one workflow run
 
@@ -156,7 +156,7 @@ In headless mode, one session runs one wave. This keeps the lead small and stops
    - Make the wave and start the workflow; put the run id in STATE.
    - Loop `npm run factory:heartbeat -- --wave W-NNN --sleep 540`, with the Bash timeout at 600000. Each call takes 9 minutes or less, rewrites LEAD.lock, prints 8 lines or fewer, and returns early when `ops/waves/W-NNN.result.json` exists. The lead never relies on the completion notice arriving mid-turn. It never ends its turn while a workflow runs, because an ended turn lets the heartbeat go stale.
    - Read the result (2 KB or less).
-   - Handle stuck, need and parked cards: re-card with `npm run factory:card -- new <file> --replaces <id>` (widening `may_touch` is always a re-card), split, or park.
+   - Handle stuck, need and parked cards: re-card with `npm run factory:card -- new <file> --replaces <id>` (widening `may_touch` is always a re-card), split, or park. Work already re-carded twice is parked for the owner (card new refuses a third re-card).
    - Every 50 merges, run the re-check workflow (part 4, F3).
 6. Close: `npm run factory:state -- fold W-NNN` (the lead folds; workflows never do), then the ledger save, then `npm run factory:worktrees -- clean`. Unattended: `rm ops/LEAD.lock`, then exit 0; shift.sh starts the next session at once, up to 12 per launch, unless a pause is set. Interactive: back to step 1 unless the human said stop; at stop, `npm run factory:heartbeat -- --release`, which removes LEAD.lock and HOLD.
 
