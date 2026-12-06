@@ -1,0 +1,12 @@
+{
+  "_format": "Mode G or L (part 5, G2). Written only by npm run factory:train -- --probe, which the train runner runs; never by an agent. mode null means no probe has run yet: the runner probes when mode is null or next_probe_after has passed.",
+  "mode": null,
+  "probed_at": null,
+  "probe_branch": null,
+  "run": null,
+  "job_started_within_10_min": null,
+  "job_finished": null,
+  "run_name_on_main": null,
+  "reason": null,
+  "next_probe_after": null
+}

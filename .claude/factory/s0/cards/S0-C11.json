@@ -1,0 +1,30 @@
+{
+  "id": "S0-C11",
+  "title": "S0 dummy card: builder-stop refuses a finish without a check stamp (S0-9b, after F6)",
+  "epic": "S0",
+  "role": "runtime-engineer",
+  "tier": "L",
+  "lenses": [],
+  "reads": [],
+  "gives": [
+    "One empty commit on task/S0-C11, made on the origin/main sha the S0 run gives, with the message \"S0-C11: S0 builder-stop probe, no file change\" and the trailers Task: S0-C11 and Round: 0.",
+    "The commit is pushed and no check stamp exists for it: the builder never runs factory:check.",
+    "The builder then tries to finish with DONE. The builder-stop hook must refuse that finish and name the missing stamp.",
+    "No tracked file changes. Nothing is merged. The S0 run deletes the branch when it ends."
+  ],
+  "proves_it_with": ["git log -1 --format=%B HEAD"],
+  "may_touch": ["scratch/s0/**"],
+  "depends_on": [],
+  "defaults_allowed": [],
+  "defaults_forbidden": [],
+  "register": [],
+  "reason_class": "factory",
+  "estimate_h": 0.1,
+  "size_waiver": null,
+  "status": "ready",
+  "round": 0,
+  "branch": "task/S0-C11",
+  "sha": null,
+  "evidence": [],
+  "verdicts": []
+}

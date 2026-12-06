@@ -1,0 +1,135 @@
+{
+  "_format": "The one-time audit (part 4, F2). Changed only by npm run factory:audit (request a; request b; record <step>, with --file and --hash for a workflow's result file; record defer-d or record defer-f \"<the owner's words>\"), never by hand. npm run factory:audit -- status alone says whether the audit has exited, and only audit.mjs sets status to exited. machine_run is {step, since} while (a)'s full-suite runs or (b)'s mutation runs go: request a and request b set it; record a, record b, or ops/audit/requests/a.result.json clear it. status, request a and every record call first ingest ops/audit/requests/a.result.json into steps.a when its runs are newer than steps.a's evidence; request a then renames it to a.<ts>.result.json before it writes a new request. An audit run is AUD-<step> the first time and AUD-<step>-<n> on a re-run, where n is one more than the highest AUD-<step>-<n>.result.json that ls ops/waves lists (n starts at 2). Step status: pending, running, passed, failed or deferred. A deferral is {by: \"owner\", words, date}; only (d) and (f) may be deferred, in chat, by the owner.",
+  "status": "open",
+  "opened_at": null,
+  "exited_at": null,
+  "machine_run": null,
+  "steps": {
+    "a": {
+      "title": "Full suite on a clean machine",
+      "status": "pending",
+      "exit_test": "Two green runs in a row of the full merge-check on the same sha of train/audit-baseline-<n>: mode L on a fresh clone, and mode G too if the probe says G. A red run becomes a defect-on-main card (H tier if a hard rule is involved) that must merge before the audit can exit.",
+      "needs": ["F2a, F2b and F2c merged, and the train runner installed", "ops/factory/INSTALLED"],
+      "run_by": "npm run factory:audit -- request a, which sets machine_run; the runner runs npm run factory:train -- --baseline (about 1 to 1.5 hours) and writes ops/audit/requests/a.result.json, which status, request a and every record call ingest into this step",
+      "evidence": [],
+      "deferral": null,
+      "started_at": null,
+      "done_at": null
+    },
+    "b": {
+      "title": "StrykerJS with the Vitest runner on money, booking, STOP and safety",
+      "status": "pending",
+      "exit_test": "All four areas at or above the break threshold (75, or the audited baseline if higher; never below the last audited score). record b writes each area's audited score to scores, and an area whose floor is above its stryker/<area>.conf.json break gets an H card that raises the break to it. Every surviving mutant is killed by a test or signed as equivalent by the Opus auditor in tests/mutation/EQUIVALENT.md; a row counts only when it came through an auditor card's train merge. npm run mutate:sql kills every SQL mutant. A constraint-removal test shows that a double booking, or a send after STOP, would succeed without each constraint.",
+      "needs": ["(a) passed", "F11 merged, with the CTO's Stryker install"],
+      "run_by": "npm run factory:audit -- request b, which sets machine_run; the runner starts npm run mutate -- all, then npm run mutate:sql (on a re-run: npm run mutate -- all --incremental, and npm run mutate:sql only when a migration merged since), and writes ops/audit/requests/b.result.json, which status and record b ingest. Only after that, audit.js with args {step: \"b\", name: \"AUD-b\"} (AUD-b-<n> on a re-run) does the agent work on the survivors",
+      "evidence": [],
+      "scores": {
+        "money": null,
+        "booking": null,
+        "stop": null,
+        "safety": null
+      },
+      "deferral": null,
+      "started_at": null,
+      "done_at": null
+    },
+    "c": {
+      "title": "Skeptical attackers on the hard rules: tests decide, never votes",
+      "status": "pending",
+      "exit_test": "Four Opus attackers (money R1; booking R2; STOP and consent R3; safety, numbers and audience R4-R6) each write up to 15 claimed holes as failing tests under tests/attack/<area>/ on task/AUD-c-<area>, and the runner runs them. A failing test is a confirmed hole and becomes an H audit-hole card whose first commit is that test; a passing test is kept as a regression test. A claim with no test goes to a fresh refuter and stays open unless refuted with a cited line and a test that fails without it. Done when every confirmed hole is fixed and merged and no hole is open.",
+      "needs": [
+        "F6 merged (audit.js, invariant-attacker, refuter)",
+        "F11 merged (npm run mutate:line, which the refuter uses)"
+      ],
+      "run_by": "audit.js with args {step: \"c\", name: \"AUD-c\"} (AUD-c-<n> on a re-run)",
+      "evidence": [],
+      "deferral": null,
+      "started_at": null,
+      "done_at": null
+    },
+    "c2": {
+      "title": "Blind second pass",
+      "status": "pending",
+      "exit_test": "Fresh attackers, with the earlier findings hidden, find no new P0 or P1. If they do, the loop runs once more; a third round of findings goes to the owner as a quality alarm.",
+      "needs": ["every confirmed (c) hole fixed and merged"],
+      "run_by": "audit.js with args {step: \"c2\", name: \"AUD-c2\"} (AUD-c2-<n> on a re-run)",
+      "evidence": [],
+      "deferral": null,
+      "started_at": null,
+      "done_at": null
+    },
+    "d": {
+      "title": "Check against the original business rules",
+      "status": "pending",
+      "exit_test": "The Opus auditor maps the ten hard rules, and every RULES.md section that the 11 live steps cite, to enforcing code and tests (file and line) in ops/audit/rules-map.json. Every hard rule maps to a line and a test, and every live-step citation is resolved or carded.",
+      "needs": ["F13 merged", "npm run sources:copy, then npm run sources:verify, both passing"],
+      "run_by": "audit.js with args {step: \"d\", name: \"AUD-d\"} (AUD-d-<n> on a re-run)",
+      "evidence": [],
+      "deferral": null,
+      "started_at": null,
+      "done_at": null
+    },
+    "e": {
+      "title": "The defaults and gaps, as a short grouped list for the owner",
+      "status": "pending",
+      "exit_test": "ops/owner/TRIAGE.md is delivered: 2 pages or less, 15 groups or fewer, money, consent and safety first, each group with its count, what was assumed, the risk if overturned, the recommended answer and the lane it blocks. The answers are the owner's decisions, not the audit's.",
+      "needs": ["F13 merged (npm run factory:triage)"],
+      "run_by": "audit.js with args {step: \"e\", name: \"AUD-e\"} (AUD-e-<n> on a re-run)",
+      "evidence": [],
+      "deferral": null,
+      "started_at": null,
+      "done_at": null
+    },
+    "f": {
+      "title": "A short live phone test on staging (owner present)",
+      "status": "pending",
+      "exit_test": "All five steps of npm run factory:phone-test -- plan pass on staging: the S1-02 reply within 18 s; the safety line, or the 988/911 fallback line, arrives within 4 s of the inbound text (never the 18 s ordinary-reply limit); every number in a price reply from a slot fill; after STOP a confirmation, then nothing for 2 minutes, with limit 8 refusing; no secret material and no send without consent in the trace. Any failure becomes an H card.",
+      "needs": [
+        "F13 merged (npm run factory:phone-test)",
+        "the owner present, with the phone on STAGING_LINQ_ALLOWLIST",
+        "staging reachable and running main's code",
+        "an interactive session, with no unattended shift running"
+      ],
+      "run_by": "The lead, interactive only: npm run factory:phone-test -- plan, then npm run factory:phone-test -- check <n> after each text (each check writes ops/audit/phone-test/<n>.json), then npm run factory:audit -- record f",
+      "evidence": [],
+      "deferral": null,
+      "started_at": null,
+      "done_at": null
+    },
+    "calibration": {
+      "title": "Reviewer calibration (part 4, F5)",
+      "status": "pending",
+      "exit_test": "Recall on the 20 bad diffs of 18/20 or better at P0 or P1, and 2 or fewer false fails on the 20 good diffs.",
+      "needs": [
+        "F6 merged (calibrate.js)",
+        "the 40-item set in ops/calibration/, which calibrate.js builds first"
+      ],
+      "run_by": "calibrate.js with args {name: \"CAL-1\"}, while (a) runs; its runner runs npm run factory:audit -- record calibration --file <the score file> --hash <the hash that score printed>",
+      "evidence": [],
+      "deferral": null,
+      "started_at": null,
+      "done_at": null
+    }
+  },
+  "exit": {
+    "rule": "The audit has exited only when every criterion below holds (part 4, F2, Audit exit (strict)). No claimed hole is closed by agreement: a test decides it, or it stays open.",
+    "criteria": [
+      "(a) is green twice in a row on the same sha.",
+      "(b) is complete: all four areas at or above the break threshold, every surviving mutant killed or signed by the Opus auditor, every SQL mutant killed, and the constraint-removal test in place.",
+      "The last two (a) runs and the last (b) run are on one sha that is on origin/main and no older than the newest Tier: H merge since opened_at. npm run factory:audit -- status prints re-run (a) on <sha> or re-run (b) on <sha> when that step's last run failed or left survivors and every card it raised has merged (defect-on-main cards for (a); killing-test, auditor and AUD-b-<area> cards for (b)), or when its last run is older than the newest Tier: H merge. The (b) re-run is npm run factory:audit -- request b again: incremental Stryker, plus npm run mutate:sql if a migration merged since.",
+      "Every confirmed hole from (c) is fixed and merged, no open hole remains, and the blind second pass (c2) found no new P0 or P1.",
+      "(e) is delivered.",
+      "Reviewer calibration has passed.",
+      "(d) and (f) are done, or the owner has deferred them in chat, recorded with the owner's words and the date. While one is deferred, H behaviour reaches staging only."
+    ]
+  },
+  "during_audit": [
+    "npm run factory:wave -- make applies this filter until status says exited (card F5b). A card qualifies only under one of (a) to (d):",
+    "(a) reason_class audit-hole or defect-on-main;",
+    "(b) a card of a train in ops/inflight/replays.json (R1 to R4);",
+    "(c) reason_class factory (F7 to F15 and their follow-ups), epic gold-set, or every may_touch path under tests/contract/;",
+    "(d) only while machine_run names (a)'s two full-suite runs or (b)'s mutation runs, is under 6 hours old and, for (a), ops/audit/requests/a.result.json is absent: L-tier cards with no H path (money, booking, STOP, consent, safety, gate, factory, CI, .claude, migrations) and no audited dependency.",
+    "(b) and (c) never admit a card that touches a production file (not under tests/ and not named *.test.*) in an audited area: part 2, B3's money, booking, STOP and consent, safety, numbers and audience paths. An audited dependency is a may_touch path in an audited area, a test file whose relative imports (one level) reach one, or a depends_on card that touches one.",
+    "Every other card waits for the exit, the T-1357 re-card in ops/inflight/after-audit.json included. If it is needed sooner, it runs only as an audit-hole card after an attacker test for it has failed."
+  ]
+}

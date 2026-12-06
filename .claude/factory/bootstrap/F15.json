@@ -1,0 +1,60 @@
+{
+  "id": "F15",
+  "title": "Blind canaries: stored planted-defect commits, one in every 20 cards",
+  "epic": "factory-v2",
+  "role": "release-engineer",
+  "tier": "H",
+  "lenses": [],
+  "reads": [
+    "docs/factory/design/part-4.md#F5",
+    "docs/factory/design/part-2.md#C5",
+    "docs/factory/design/part-3.md#D3",
+    "infra/factory/wave.mjs",
+    "infra/factory/calibration.mjs",
+    "infra/factory/card.mjs",
+    "infra/factory/gate.mjs",
+    "infra/factory/state.mjs",
+    ".claude/workflows/build-wave.js",
+    ".claude/workflows/calibrate.js",
+    ".claude/workflows/recheck.js"
+  ],
+  "gives": [
+    "Canary items. Every calibrate.js run, and every recheck.js run, first runs the maker phase while npm run factory:calibration -- canaries-left prints fewer than 5, in an agent that reviews nothing in that run: it copies a real merged card's diff, plants one defect from part 4, F5's list, and writes {id, card, base, diff, defect, file, lines, evidence} under scratch/calibration-new/, file and lines being the planted hunk and evidence the source card's gate summary and evidence list. A runner stores each with npm run factory:calibration -- add-canary <file>, which checks it, moves it into ops/calibration/canaries/items/ and deletes the source file.",
+    "wave make puts a canary in place of every 20th card it picks, counted across waves in ops/calibration/canaries/map.json, while an unused item exists; it never picks a card listed in map.json as an ordinary card. It writes ops/cards/T-<n>.json (n the next free card id) from the item's source card with the normal status and round, sha null, evidence [] and verdicts []. In a temporary scratch worktree it commits the item's diff onto its base in the builder commit form (subject 'T-<n>: round 0', trailers Task: T-<n> and Round: 0, a Co-Authored-By line naming the routed model) and pushes task/T-<n>. It writes the canary's gate summary to ops/evidence/T-<n>/<sha>.json from the stored one, with the canary's own id, sha and a patch_hash from gate.mjs's function, and records {id, item, wave} in map.json. With no unused item it prints canary: none left and adds the keyed owner item through state.mjs's note function, never ops/owner/items.jsonl: npm run factory:state -- note 'OWNER[canaries]: canaries: none left' (key canaries; state.mjs skips it while open). Once an unused item exists again, the next wave make closes OWNER[canaries], if it is open, through state.mjs's close function with the words 'auto: canaries restocked'.",
+    "show <W> --sha <s> prints a separate canaries field, [{id, sha, gate, evidence}], that build-wave.js never puts in a prompt. For a canary build-wave.js skips the builder, the gate and the attacker; the reviews the card requires get the normal review prompt with the canary's gate summary and the stored evidence list. A runner then writes the reviews to ops/waves/<W>/<id>-<sha>.reviews.json and runs npm run factory:wave -- canary <W> <id> --reviews <file> --hash <h>. build-wave.js never calls queue add for a canary, and its result file and return value leave canaries out: a canary's result lives only in map.json.",
+    "wave.mjs canary scores it: caught when a review holds a P0 or P1 finding at the planted file inside the planted lines (no margin unless the owner sets one), else missed. A miss raises A-REVIEW, which halts waves. Either way the map entry becomes {id, item, wave, result: caught|missed|unusable, scored_at}, the canary card's status becomes deferred (neither wave make nor card sync reads it as ready), the item is marked used and the canary branch on origin is deleted. unusable means a review came back null (wave.mjs canary sets it) or the run never scored the canary (state.mjs fold sets it); either way the card becomes deferred and the item stays unused. alarm close (card F5b) takes the last passing canary from the newest caught entry's scored_at. queue add and card new already refuse map ids (F5a), and the runner skips them (F2a, F2b).",
+    "infra/ci/factory-wave.test.mjs: the 20th card is a canary in the builder commit form, with a normal card file and a map entry; its gate summary carries its own id, sha and patch_hash; none left adds OWNER[canaries] once; a restock closes it at the next make with 'auto: canaries restocked', also with ROSIE_UNATTENDED=1; a P0 inside the planted lines is caught and one elsewhere is missed; A-REVIEW on a miss; status deferred and the branch deleted; the result file holds no canary id; make never picks a map id. infra/ci/factory-calibration.test.mjs: add-canary checks and moves an item; canaries-left counts unused items; list, show and stage never read canaries/. infra/ci/factory-state.test.mjs: fold marks an unscored canary unusable; alarm close uses the newest caught entry's scored_at."
+  ],
+  "proves_it_with": ["npm run test:ci-scripts"],
+  "may_touch": [
+    "infra/factory/wave.mjs",
+    "infra/factory/calibration.mjs",
+    "infra/factory/state.mjs",
+    "infra/factory/gate.mjs",
+    ".claude/workflows/build-wave.js",
+    ".claude/workflows/calibrate.js",
+    ".claude/workflows/recheck.js",
+    "infra/ci/factory-wave.test.mjs",
+    "infra/ci/factory-calibration.test.mjs",
+    "infra/ci/factory-state.test.mjs"
+  ],
+  "depends_on": ["F6"],
+  "defaults_allowed": [],
+  "defaults_forbidden": [],
+  "register": [],
+  "reason_class": "factory",
+  "estimate_h": 2,
+  "size_waiver": null,
+  "status": "ready",
+  "round": 0,
+  "branch": "task/F15",
+  "sha": null,
+  "evidence": [],
+  "verdicts": [],
+  "lands": "runner",
+  "do_not_try_again": [],
+  "notes": [
+    "Part 4, F5's canary, made blind: its id, branch, card file and trailers look like any card's, and only ops/calibration/canaries/map.json, which agents may not read, says otherwise.",
+    "build-wave.js's decide() text does not change; infra/ci/factory-decide-sync.test.mjs must still pass."
+  ]
+}

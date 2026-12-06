@@ -1,0 +1,51 @@
+{
+  "id": "F3",
+  "title": "Guard and settings hardening (part 6, J1), with guard.test cases",
+  "epic": "factory-v2",
+  "role": "release-engineer",
+  "tier": "H",
+  "lenses": ["keys"],
+  "reads": [
+    "docs/factory/design/part-6.md#J1",
+    "docs/factory/design/part-7.md#M2.15",
+    "docs/factory/design/part-7.md#M2.16",
+    "docs/factory/design/part-3.md#E1",
+    "docs/factory/design/part-4.md#F1",
+    ".claude/settings.json",
+    ".claude/hooks/guard.mjs",
+    "infra/ci/guard.test.mjs",
+    "infra/factory/lib.mjs",
+    "package.json",
+    ".claude/factory/master-prompt.md"
+  ],
+  "gives": [
+    "settings.json gains exactly part 6, J1's entries. Allow: Workflow, git grep, git range-diff, git rev-parse, git merge-base, git ls-files, gh repo view, and exactly Bash(claude --version). Deny: gh pr merge, gh api, gh secret, gh variable, gh repo edit, gh workflow enable, gh workflow disable, and Bash(gh run watch:*), moved from allow; Bash(npm run secrets:staging:*) and Bash(npm run secrets:staging:make:*), the only two secrets scripts; hyperdrive:staging:create, linq:staging:create, check-tester:token:make; factory:train -- --auto, --baseline and --probe; factory:revert -- --apply; Bash(git push *train/*), whose middle * also matches HEAD:train/ and flags; Read(ops/calibration/**), Edit(ops/evidence/**), Edit(ops/verdicts/**), Edit(sources/**). Also availableModels [opus, sonnet, haiku], top-level cleanupPeriodDays: 14, and env, where every value is a JSON string: CLAUDE_CODE_SUBAGENT_MODEL 'sonnet', BASH_MAX_OUTPUT_LENGTH '12000', CLAUDE_CODE_FORK_SUBAGENT '0', CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH '1' and DISABLE_AUTOUPDATER '1'.",
+    "env CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS is 10 when the brief's 'Host: <n> cores' line (from ops/factory/phase0.json, host.cores) says 12 or more, else max(3, n minus 2), written as a string. A brief without that line is a NEED.",
+    "Ask entries, which a human answers in an interactive session and --permission-prompts none denies in a shift: Bash(npm run cf:*), Bash(npm run deploy:staging:*), Bash(npm run deploy:preview:*), Bash(npm run rollback:staging:*), Bash(npm run seed:staging:*) and Bash(bash infra/scripts/cf.sh:*). Kept until F13: the three cp -R allows and the one Edit deny that name the CTO's handover path (F13 removes them once sources:copy works). Kept always: every other allow and deny, defaultMode acceptEdits, disableBypassPermissionsMode disable, Agent(fork) denied and the PreToolUse matcher, whose command hook gains \"onFailure\": \"block\" (Claude Code 2.1.295 or later). The file stays valid against its schema.",
+    "guard.mjs, as token checks so that spacing and flag order cannot slip past: deny gh pr merge; factory:train with --auto, --baseline or --probe; factory:revert with --apply; any push whose destination (destOf) is train/*, and a bare git push while on a train/* branch; git grep with --no-index, --untracked, -O or --open-files-in-pager, or -f naming a denied path; and every launchctl command (Claude never changes launchd). Script drift: deny npm run of factory:*, merge-check:*, deploy:*, secrets:*, migrate, db:* or cf when that script's line in HEAD's package.json differs from origin/main's (git show origin/main:package.json), and deny them when origin/main's package.json cannot be read.",
+    "Staging and keys: deny secret put and secret bulk through cf.sh, wrangler or npm run cf, and npm run of any secrets:* script, for everyone and with any --env. Deny deploy, versions and rollback through cf.sh, wrangler or npm run cf, and npm run deploy:*, rollback:* and seed:*, when ROSIE_UNATTENDED=1 or the working directory is inside .claude/worktrees/.",
+    "Protected paths: deny Write and Edit under <repo>/ops/ when the working directory is inside .claude/worktrees/; deny Write and Edit on ops/evidence/** and ops/verdicts/**, Read of ops/calibration/**, and any Bash command that names those paths, from anywhere; deny writes under sources/ and git add of sources/. From inside .claude/worktrees/ deny factory:queue -- add, factory:audit -- record, factory:card -- unpark and factory:calibration; from anywhere deny factory:calibration unless ops/STATE.md lists a CAL-n or RC-n run under runs in flight (an unreadable STATE.md lists none). From anywhere, deny npm run factory:alarm, factory:audit -- record defer-d and defer-f, factory:card -- unpark, factory:state -- note-close and factory:state -- unpause when the hook input has agent_type or agent_id (any subagent or workflow agent); the lead's own calls carry neither. A path counts whether it is relative or absolute, so an absolute path from a worktree to the main checkout's ops/ is caught.",
+    "Today's rules stay unchanged: secrets, environment dumps, handover writes, pushes to main, force pushes only to task/*, production deploys, gh workflow run only for merge-check, and the fork block. The guard now fails closed, and its header says so: only stdin that is not valid JSON exits 0; a stdin read error and any error after parsing (stdin 'null' included) deny with exit 2. Whenever the guard blocks a secret read, it raises A-SECRET through infra/factory/lib.mjs alarm(), loaded with a dynamic import; if the import or alarm() throws, the block stands (exit 2).",
+    "guard.test.mjs gains allow and deny cases for every new rule (for example git push origin HEAD:train/batch-9 denied, the old permitted case git push origin train/2026-11-05-w1 moved to the denied list, git push origin task/T-1 allowed, git grep -O denied, git grep -n foo allowed, launchctl list denied, Read of ops/calibration/items/x denied, npm run cf -- secret put SEALING_WRAP_KEY --env staging denied, npm run cf -- deploy --env staging and npm run seed:staging denied when unattended, npm run factory:queue -- add denied from a worktree, npm run factory:calibration -- show 1 denied with no CAL-n run in flight, npm run secrets:staging denied; a Read of <repo>/ops/calibration/items/x and an Edit of <repo>/ops/evidence/x by absolute path with cwd <repo>/.claude/worktrees/w1 denied; npm run factory:alarm -- close A-TEST x, factory:audit -- record defer-d and defer-f, factory:card -- unpark, factory:state -- note-close 3 x and factory:state -- unpause x each denied with agent_type task-reviewer and with factory-runner, and allowed with neither), stdin 'null' exiting 2 while empty stdin, invalid JSON and [] still exit 0, a blocked .dev.vars read appending A-SECRET to a temp alarms file and still denied when alarm() throws, and a check that settings.json holds every J1 entry (the claude --version allow and the CLAUDE_CODE_FORK_SUBAGENT, CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH and DISABLE_AUTOUPDATER values included, with typeof 'string' for every env value), cleanupPeriodDays 14, Bash(gh run watch:*) in deny, onFailure block on the hook and every ask entry, and still holds every deny it had. For each Bash rule that ends in ':*' and names a script after 'npm run', take the first word after 'npm run', a trailing ':*' dropped: in an allow or ask rule that word must be an exact package.json script; a deny rule passes when that word is an exact package.json script or when no package.json script starts with it (a deny for a missing script blocks nothing, but a family prefix would miss its scripts). factory:train, factory:revert, cf and deploy:staging pass, Bash(npm run deploy:production:*) kept in deny passes, Bash(npm run:*) names no script and is skipped, and secrets fails in any list. Any rule that ends in '/:*' fails."
+  ],
+  "proves_it_with": ["npm run test:ci-scripts"],
+  "may_touch": [".claude/settings.json", ".claude/hooks/guard.mjs", "infra/ci/guard.test.mjs"],
+  "depends_on": ["F5c"],
+  "defaults_allowed": [],
+  "defaults_forbidden": [],
+  "register": [],
+  "reason_class": "factory",
+  "estimate_h": 2,
+  "status": "ready",
+  "round": 0,
+  "branch": "task/F3",
+  "sha": null,
+  "evidence": [],
+  "verdicts": [],
+  "lands": "runner",
+  "do_not_try_again": [],
+  "notes": [
+    "Built after the bootstrap set (F1 to F5c): the first card through factory:gate, the Opus review plus the security review (keys lens), factory:queue and the runner's first train (first-run.md 4.6). From its merge on, only the runner merges.",
+    "The launchctl deny goes beyond part 6, J1; it enforces the master prompt's rule 6. The staging and keys rules enforce rules 1 and 3 and R8: the three staging secrets are kept nowhere else, so nothing here may replace them."
+  ]
+}

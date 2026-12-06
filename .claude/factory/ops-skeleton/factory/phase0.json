@@ -1,0 +1,66 @@
+{
+  "_format": "Phase 0 results (first-run.md 4.1). Format only: Phase 0 writes the real file at its end, the first-run copies never overwrite it, and npm run factory:init never creates it, because its presence is 4.1's skip test. Names and results only: never a secret, a URL, or a file's contents. host holds sysctl -n hw.ncpu and sysctl -n hw.memsize (in GB); the lead copies host.cores into F3's brief as 'Host: <n> cores' (card F3). A host under 12 cores or 48 GB gets an owner item. It also holds: host.perf_cores (sysctl -n hw.perflevel0.physicalcpu); host.disk_free_gb (df -g ., Available column); host.macos (sw_vers -productVersion); host.sleep_ac (pmset -g custom, sleep under AC Power); host.filevault (fdesetup status: on or off); host.lint_peak_gb and host.tsc_peak_gb (/usr/bin/time -l around Phase 0's npm run lint and npm run typecheck, maximum resident set size); docker.mem_gb and docker.cpus (docker info); docker.disk_limit_gb, claude_plan (both typed by the CTO); session_limit (yes or no, from /usage). Names and numbers only, never a secret. Under 100 GB free disk, a sleep_ac other than 0, or session_limit yes also gets an owner item. claude_version is the claude --version output; every session start later compares the CLI with the cli that S0 recorded.",
+  "date": null,
+  "node_version": null,
+  "npm_version": null,
+  "claude_version": null,
+  "host": {
+    "cores": null,
+    "perf_cores": null,
+    "mem_gb": null,
+    "disk_free_gb": null,
+    "macos": null,
+    "sleep_ac": null,
+    "filevault": null,
+    "lint_peak_gb": null,
+    "tsc_peak_gb": null
+  },
+  "docker_ok": null,
+  "docker": {
+    "mem_gb": null,
+    "cpus": null,
+    "disk_limit_gb": null
+  },
+  "gh_signed_in": null,
+  "repo": {
+    "visibility": null,
+    "default_branch": null
+  },
+  "actions_ran_recently": null,
+  "origin_main": {
+    "sha": null,
+    "is_ef1ab420": null,
+    "kit_only_diff": null
+  },
+  "checkout": {
+    "branch": null,
+    "clean": null,
+    "rebased_to_origin_main": null
+  },
+  "old_watchdog": {
+    "last_log_time": null,
+    "uninstall_run": null
+  },
+  "files_present": {
+    "dev_vars": null,
+    "ops": null,
+    "scratch": null
+  },
+  "ops": {
+    "git": null,
+    "plan": null,
+    "lead_lock": null,
+    "paused_until": null,
+    "watchdog_stopped": null,
+    "old_branch": null,
+    "old_head": null
+  },
+  "handover_dir_present": null,
+  "architecture_txt_present": null,
+  "npm_ci_ok": null,
+  "db_up_ok": null,
+  "usage_pct": null,
+  "claude_plan": null,
+  "session_limit": null,
+  "owner_items": null
+}

@@ -1,0 +1,323 @@
+{
+  "_format": "In-flight landing plan (part 6, I5). The planner's first input: it makes one card per entry with npm run factory:card -- new, using the fields given here. A builder runs the steps in its worktree, one command per call, starting with the first wave after F6, in the order the rules below give, then follows the builder protocol as for any card (proves_it_with, evidence, REPORT). A step is {run: <one command>, expect?: <what it must print>} or {edit: <the change to make with the Edit tool>}.",
+  "checked_at": "2026-12-05",
+  "main": "ef1ab420",
+  "rules": [
+    "Replay branches add an s: task/T-1571s. The old branches are never changed, deleted or force-pushed.",
+    "Each replay is a normal card: G1, review, then a runner train. None has a recorded QA verdict.",
+    "R1 goes first. R2 starts after R1 has merged, and R3 after R2 has merged. R4 does not wait for them.",
+    "The gate reads the head commit's trailers, so each replay ends with a commit that carries Task: <card> and Round: <n>. Every commit command below also takes the Co-Authored-By trailer that the builder-protocol skill gives.",
+    "fails-on-main applies: each test file a replay adds must fail on origin/main unless its first line is // regression-guard: <reason>.",
+    "Claude Code's Bash sets GIT_EDITOR=true (checked on 2026-12-05), so git rebase --continue keeps the commit message and opens no editor.",
+    "These are the only replays the audit lets through (part 4, F2), and only while they touch no production file in an audited area (card F5b). New work, such as the T-1357 re-card in after-audit.json, waits for the audit's exit.",
+    "tier and lenses must be at least what npm run factory:tier computes for may_touch, or npm run factory:card -- new refuses the card (card F5a). T-1556s carries pii and keys because it edits infra/ci/phone-scan-exceptions.mjs and infra/scripts/deploy-staging.sh."
+  ],
+  "trains": [
+    {
+      "train": "R1",
+      "after": null,
+      "what": "Contracts and contract tests, no migration.",
+      "cards": [
+        {
+          "card": "T-1571s",
+          "from": "task/T-1571",
+          "head_prefix": "41ce1e35b6d2",
+          "base": "d0766cb2, which is on main",
+          "depends_on": [],
+          "steps": [
+            {
+              "run": "git fetch origin"
+            },
+            {
+              "run": "git log -1 --format=%H origin/task/T-1571",
+              "expect": "starts with 41ce1e35b6d2; if not, stop and report NEED: the branch moved and the planner re-cards it"
+            },
+            {
+              "run": "git switch -c task/T-1571s origin/task/T-1571"
+            },
+            {
+              "run": "git rebase origin/main"
+            },
+            {
+              "edit": "Make this the first line of tests/contract/bundle.v1.1.test.ts and of tests/contract/db-schema.business-setup.v1.1.test.ts, above the header comment: // regression-guard: contract tests for K-01 v1.1 and K-23 v1.1, which were on main before this card."
+            },
+            {
+              "run": "git add tests/contract/bundle.v1.1.test.ts tests/contract/db-schema.business-setup.v1.1.test.ts"
+            },
+            {
+              "run": "git commit -m \"T-1571s: replay of T-1571 onto main; its tests marked regression-guard\" --trailer \"Task: T-1571s\" --trailer \"Round: 0\""
+            },
+            {
+              "run": "git push origin task/T-1571s"
+            }
+          ],
+          "role": "qa-eval-engineer",
+          "tier": "L",
+          "lenses": ["contract"],
+          "may_touch": [
+            "tests/contract/bundle.v1.1.test.ts",
+            "tests/contract/db-schema.business-setup.v1.1.test.ts"
+          ],
+          "proves_it_with": ["npm run contracts:check", "npm run guard:contracts", "npm run test:contract"],
+          "size": "T-1571's own: 1 commit, 1,611 added lines, so the gate warns (1,500 to 3,000); the replay adds 2 lines",
+          "notes": "Its tests cover contracts already on main and pass there, so they need the regression-guard line."
+        },
+        {
+          "card": "T-1567s",
+          "from": "task/T-1567",
+          "head_prefix": "fe8c449e5019",
+          "base": "96c32b36, the clean merge of 1acad480 and cef0c4ff",
+          "depends_on": [],
+          "steps": [
+            {
+              "run": "git fetch origin"
+            },
+            {
+              "run": "git log -1 --format=%H origin/task/T-1567",
+              "expect": "starts with fe8c449e5019; if not, stop and report NEED: the branch moved and the planner re-cards it"
+            },
+            {
+              "run": "git switch -c task/T-1567s origin/task/T-1567"
+            },
+            {
+              "run": "git rebase --onto origin/main 96c32b36"
+            },
+            {
+              "run": "git commit --allow-empty -m \"T-1567s: replay of T-1567 onto main\" --trailer \"Task: T-1567s\" --trailer \"Round: 0\""
+            },
+            {
+              "run": "git push origin task/T-1567s"
+            }
+          ],
+          "role": "architect",
+          "tier": "M",
+          "lenses": ["contract"],
+          "may_touch": [
+            "contracts/data-access/README.md",
+            "contracts/db-schema/people-access/**",
+            "contracts/tool-api/README.md"
+          ],
+          "proves_it_with": ["npm run contracts:check", "npm run guard:contracts", "npm run test:contract"],
+          "size": "T-1567's own: 1 commit, 602 added lines in 13 files; the replay adds an empty trailer commit",
+          "notes": "The rebase drops T-1554's three pre-squash commits and the merge 96c32b36; T-1554 is on main as d6b6386d (PR #958). Contract freeze K-22 v1.4 (pending_uploads, page_links_person_step_idx)."
+        },
+        {
+          "card": "T-1568s",
+          "from": "task/T-1568",
+          "head_prefix": "002906c91f9d",
+          "base": "1acad480",
+          "depends_on": [],
+          "steps": [
+            {
+              "run": "git fetch origin"
+            },
+            {
+              "run": "git log -1 --format=%H origin/task/T-1568",
+              "expect": "starts with 002906c91f9d; if not, stop and report NEED: the branch moved and the planner re-cards it"
+            },
+            {
+              "run": "git switch -c task/T-1568s origin/task/T-1568"
+            },
+            {
+              "run": "git rebase --onto origin/main 1acad480"
+            },
+            {
+              "run": "git commit --allow-empty -m \"T-1568s: replay of T-1568 onto main\" --trailer \"Task: T-1568s\" --trailer \"Round: 0\""
+            },
+            {
+              "run": "git push origin task/T-1568s"
+            }
+          ],
+          "role": "architect",
+          "tier": "M",
+          "lenses": ["contract"],
+          "may_touch": ["contracts/data-access/README.md", "contracts/db-schema/core/**"],
+          "proves_it_with": ["npm run contracts:check", "npm run guard:contracts", "npm run test:contract"],
+          "size": "T-1568's own: 1 commit, 444 added lines as the gate counts them, with copy detection (core.v1.3.tables.json counts as a copy of core.v1.2.tables.json: 145 added lines, not 3,985; plain rename detection gives 4,284). Under 1,500, so the gate neither warns nor fails, and it needs no waiver",
+          "notes": "The rebase drops T-1554's three commits. Contract freeze K-04 core v1.3 (walk_waits). T-1567s and T-1568s both edit one line of contracts/data-access/README.md, so their may_touch overlap and they go in different waves; a local replay on 2026-12-05 merged R1's three branches into one train with no conflict."
+        }
+      ]
+    },
+    {
+      "train": "R2",
+      "after": "R1",
+      "what": "Migrations 0041 pending_uploads and 0042 page_links_person_step_idx (built concurrently, alone in its file). They keep their numbers; the runner checks that they follow main's highest.",
+      "cards": [
+        {
+          "card": "T-1573s",
+          "from": "task/T-1573",
+          "head_prefix": "663cfbea2e7b",
+          "base": "fe8c449e, T-1567's head",
+          "depends_on": ["T-1567s"],
+          "steps": [
+            {
+              "run": "git fetch origin"
+            },
+            {
+              "run": "git log -1 --format=%H origin/task/T-1573",
+              "expect": "starts with 663cfbea2e7b; if not, stop and report NEED: the branch moved and the planner re-cards it"
+            },
+            {
+              "run": "git switch -c task/T-1573s origin/task/T-1573"
+            },
+            {
+              "run": "git rebase --onto origin/main fe8c449e"
+            },
+            {
+              "edit": "In db/repo/money.int.test.ts, the migration-list pin (line 777 on main): after the comment line for T-1553 add \"    // T-1573s (part 6, I5: a pin-only edit as T-1553 made): they gain 0041 and 0042, and stay exact.\"; change names.slice(-11) to names.slice(-13); after \"business_setup_claim\", add \"pending_uploads\", and \"page_links_person_step_idx\", each on its own line. Nothing else."
+            },
+            {
+              "run": "git add db/repo/money.int.test.ts"
+            },
+            {
+              "run": "git commit -m \"T-1573s: the migration pin gains 0041 and 0042\" --trailer \"Task: T-1573s\" --trailer \"Round: 0\""
+            },
+            {
+              "run": "git push origin task/T-1573s"
+            }
+          ],
+          "role": "database-engineer",
+          "tier": "H",
+          "lenses": ["migration", "pii"],
+          "may_touch": [
+            "db/migrations/0041_pending_uploads.sql",
+            "db/migrations/0042_page_links_person_step_idx.sql",
+            "db/repo/pending-uploads.ts",
+            "db/repo/pending-uploads.test.ts",
+            "db/repo/pending-uploads.int.test.ts",
+            "db/repo/people-access.int.test.ts",
+            "db/repo/rls.int.test.ts",
+            "db/repo/money.int.test.ts"
+          ],
+          "proves_it_with": ["npm run guard:migrations", "npm run test:unit", "npm run test:integration"],
+          "size": "T-1573's own: 1 commit, 1,484 added lines; the pin commit adds 4",
+          "notes": "H tier with a security review (the pii lens): pending_uploads holds a sealed personal object key."
+        }
+      ]
+    },
+    {
+      "train": "R3",
+      "after": "R2",
+      "what": "Migration 0043 walk_waits.",
+      "cards": [
+        {
+          "card": "T-1574s",
+          "from": "task/T-1574",
+          "head_prefix": "1b94bc6f8239",
+          "base": "002906c9, T-1568's head",
+          "depends_on": ["T-1568s", "T-1573s"],
+          "steps": [
+            {
+              "run": "git fetch origin"
+            },
+            {
+              "run": "git log -1 --format=%H origin/task/T-1574",
+              "expect": "starts with 1b94bc6f8239; if not, stop and report NEED: the branch moved and the planner re-cards it"
+            },
+            {
+              "run": "git switch -c task/T-1574s origin/task/T-1574"
+            },
+            {
+              "run": "git rebase --onto origin/main 002906c9"
+            },
+            {
+              "edit": "The rebase stops on a conflict in db/repo/money.int.test.ts, the migration pin. Resolve it to: the comment lines of T-1553, T-1573s and T-1574, in that order; names.slice(-14); the list ending \"business_setup_claim\", \"pending_uploads\", \"page_links_person_step_idx\", \"walk_waits\"; no conflict marker left."
+            },
+            {
+              "run": "git add db/repo/money.int.test.ts"
+            },
+            {
+              "run": "git rebase --continue"
+            },
+            {
+              "run": "git commit --allow-empty -m \"T-1574s: replay of T-1574 onto main\" --trailer \"Task: T-1574s\" --trailer \"Round: 0\""
+            },
+            {
+              "run": "git diff --stat origin/main",
+              "expect": "exactly db/migrations/0043_walk_waits.sql, db/repo/walk-waits.int.test.ts and db/repo/money.int.test.ts"
+            },
+            {
+              "run": "git push origin task/T-1574s"
+            }
+          ],
+          "role": "database-engineer",
+          "tier": "H",
+          "lenses": ["migration", "pii"],
+          "may_touch": [
+            "db/migrations/0043_walk_waits.sql",
+            "db/repo/walk-waits.int.test.ts",
+            "db/repo/money.int.test.ts"
+          ],
+          "proves_it_with": ["npm run guard:migrations", "npm run test:integration"],
+          "size": "T-1574's own: 1 commit, 708 added lines; the replay adds an empty trailer commit",
+          "notes": "walk_waits rows name a person, with row-level security and narrowed grants, so it takes the security review too."
+        }
+      ]
+    },
+    {
+      "train": "R4",
+      "after": null,
+      "what": "Bundle v3.1: bundle v3 with decide-3 as its decide prompt.",
+      "cards": [
+        {
+          "card": "T-1556s",
+          "from": "task/T-1556",
+          "head_prefix": "71c8ff9764a5",
+          "base": "bb37a5f7",
+          "depends_on": [],
+          "steps": [
+            {
+              "run": "git fetch origin"
+            },
+            {
+              "run": "git log -1 --format=%H origin/task/T-1556",
+              "expect": "starts with 71c8ff9764a5; if not, stop and report NEED: the branch moved and the planner re-cards it"
+            },
+            {
+              "run": "git switch -c task/T-1556s origin/task/T-1556"
+            },
+            {
+              "run": "git rebase --onto origin/main bb37a5f7"
+            },
+            {
+              "edit": "Add infra/scripts/bundle-check.mjs: npm run bundle:check -- <version> accepts only v<n> or v<n>.<n>, runs node bundles/<version>/check.mjs from the repo root and exits with its code; a version without check.mjs fails with a clear message. Add infra/scripts/bundle-check.test.mjs (run by npm run test:scripts): v3.1 exits 0, an unknown version exits non-zero, and the cut check: bundles/v3.1/build.mjs refuses a cut that would give the same bundle id with other bytes (export its replaceable() for the test, and assert the refusal on one changed byte). Add bundle:check = node infra/scripts/bundle-check.mjs to package.json."
+            },
+            {
+              "run": "git add infra/scripts/bundle-check.mjs infra/scripts/bundle-check.test.mjs bundles/v3.1/build.mjs package.json"
+            },
+            {
+              "run": "git commit -m \"T-1556s: npm run bundle:check and the cut check\" --trailer \"Task: T-1556s\" --trailer \"Round: 0\""
+            },
+            {
+              "run": "git push origin task/T-1556s"
+            }
+          ],
+          "role": "playbook-engineer",
+          "tier": "H",
+          "lenses": ["parity", "pii", "keys"],
+          "may_touch": [
+            "bundles/v3.1/**",
+            "infra/ci/deploy-staging.test.mjs",
+            "infra/ci/phone-scan-exceptions.mjs",
+            "infra/scripts/deploy-staging.sh",
+            "infra/scripts/bundle-check.mjs",
+            "infra/scripts/bundle-check.test.mjs",
+            "package.json"
+          ],
+          "proves_it_with": [
+            "npm run bundle:check -- v3.1",
+            "npm run test:scripts",
+            "npm run test:ci-scripts"
+          ],
+          "size": "T-1556's own: 1 commit, 1,261 added lines in 254 files, 251 of them under bundles/v3.1/; the second commit adds the wrapper and its test",
+          "notes": "The rebase drops T-1555's two commits; T-1555 is on main as 67758b47. If bundle:check or the cut check fails, re-card T-1556 against today's compiler. Merging it moves staging's default bundle to bundles/v3.1 (deploy-staging.sh). Its package.json edit keeps it out of a wave with F7, F11 or F13."
+        }
+      ]
+    }
+  ],
+  "ignored": [
+    "task/T-1179: on main inside T-1202 (PR #347).",
+    "task/D-000-factory: the old factory branch (2026-11-06); its work merged as the D-000 PRs.",
+    "The 249 task/commit-history-* docs branches: their content is on main."
+  ]
+}

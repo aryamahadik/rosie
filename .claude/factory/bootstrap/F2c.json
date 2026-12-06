@@ -1,0 +1,54 @@
+{
+  "id": "F2c",
+  "title": "Train runner, part 3: invariant check, flake re-run, attribution and bisection",
+  "epic": "factory-v2",
+  "role": "release-engineer",
+  "tier": "H",
+  "lenses": [],
+  "reads": [
+    "docs/factory/design/part-3.md#D7",
+    "docs/factory/design/part-8.md#M3.11",
+    "docs/factory/design/part-4.md#F1",
+    "docs/factory/design/part-4.md#F6",
+    "infra/factory/train.mjs",
+    "infra/factory/lib.mjs",
+    "infra/ci/local-merge-check.mjs",
+    "tests/QUARANTINE.md"
+  ],
+  "gives": [
+    "bisect.mjs, called by train.mjs on a red G2 that lib.mjs infraRed() does not claim: infraRed() reds are re-run by train.mjs (F2a) and never go to attribution or bisection. A red whose failed step is 'Rebase onto origin/main (a conflict fails the run)' and whose result.json origin_main differs from the train's base is cut again like a check 2 failure, never bisected. Then the invariant check. The failing test files and test names in the merge-check result are matched against the invariant set, read at the train's base and at its head (the union of both): every file, test name and concurrency entry in .claude/factory/invariants.json; every file under tests/attack/; and db/repo/reservations.int.test.ts, money.int.test.ts, consent.int.test.ts and phones.int.test.ts, the hard-rule tests.",
+    "On any match there is no re-run and no merge. Alarm A-INVARIANT names each matched test, the train is marked red, ops/trains/HALTED is written (only the CTO removes it), and the suspect cards go to culprit with the G2 log path as their finding: the cards attribution finds (below), or every card of the train when it finds none. An intermittent failure there is a bug, and the line stops for it (tests/QUARANTINE.md).",
+    "The flake check runs only when nothing matched and .claude/factory/invariants.json exists at the head: G2 runs once more on the same sha; if it passes, the train merges as green and {ts, batch, sha, failing tests} is appended to ops/trains/flakes.jsonl. Without invariants.json every failure is real: no re-run, straight to attribution.",
+    "More than 2 flake re-runs in one UTC day raise A-FLAKE and write one quarantine card, ops/cards/Q-<n>.json (B4 fields; reason_class defect-on-main; may_touch the flaky test file and tests/QUARANTINE.md), following the tests/QUARANTINE.md rules. Never for a test in the invariant set.",
+    "Attribution: the failing test files in the merge-check result are mapped to the cards whose diff (git diff --name-only <base>...<card sha>) touches them or a file they import (relative import and export-from specifiers, followed two levels). Exactly one suspect: that card gets status culprit with the G2 log path as its finding, and the other cards form a new train at once (once HALTED is removed, when the invariant check wrote it).",
+    "Otherwise bisection: the train splits into halves as new trains, in queue order, run one after another in both modes. A one-card half that fails is the culprit. Innocent cards always go into a new train and never wait behind a culprit.",
+    "Each decision (invariant, flake, culprit, split) is a line in runner.log and an entry in batch-N.json.",
+    "infra/ci/factory-bisect.test.mjs on throwaway repos: an invariant test that fails once, then passes, leaves the train unmerged with A-INVARIANT raised and HALTED written; the same for a tests/attack/ file and for a concurrency entry; no re-run when invariants.json is missing; a flake merged and logged; 3 flakes in a day raising A-FLAKE with a quarantine card; single-suspect attribution through an import; halving down to the culprit, one half at a time in both modes; innocent cards re-queued; an interrupted run and a failed postgres service step never reaching attribution or bisection; a rebase-step red with a moved origin_main cut again, never bisected. factory-train.test.mjs gains the red path."
+  ],
+  "proves_it_with": ["npm run test:ci-scripts"],
+  "may_touch": [
+    "infra/factory/bisect.mjs",
+    "infra/factory/train.mjs",
+    "infra/factory/lib.mjs",
+    "infra/ci/factory-bisect.test.mjs",
+    "infra/ci/factory-train.test.mjs"
+  ],
+  "depends_on": ["F2b"],
+  "defaults_allowed": [],
+  "defaults_forbidden": [],
+  "register": [],
+  "reason_class": "factory",
+  "estimate_h": 2,
+  "status": "ready",
+  "round": 0,
+  "branch": "task/F2c",
+  "sha": null,
+  "evidence": [],
+  "verdicts": [],
+  "lands": "bootstrap",
+  "do_not_try_again": [],
+  "notes": [
+    ".claude/factory/invariants.json first lands with F4, after this card; its tests use fixtures, and until F4 merges every red G2 skips the flake path.",
+    "After this merges the lead asks the CTO to run infra/factory/install-train.sh (first-run.md 4.5, step 8). F3's merge needs the installed runner."
+  ]
+}

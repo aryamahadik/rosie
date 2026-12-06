@@ -1,0 +1,57 @@
+{
+  "id": "F12",
+  "title": "Rosie lints with fix-text messages, the ratchet baseline and the structure tests",
+  "epic": "factory-v2",
+  "role": "release-engineer",
+  "tier": "H",
+  "lenses": [],
+  "reads": [
+    "docs/factory/design/part-5.md#G1",
+    "docs/factory/design/part-8.md#M4.8",
+    "docs/factory/design/part-4.md#F1",
+    "eslint.config.mjs",
+    ".claude/factory/invariants.json",
+    "tests/QUARANTINE.md",
+    "actions/src/domain/payments/yes.ts",
+    "runtime/src/dispatch/limit8/limit8.ts"
+  ],
+  "gives": [
+    "infra/lint/rosie-rules.mjs, a local ESLint plugin; each message names the fix and the rule behind it: rosie/send-through-limit8 (outbound text that skips the STOP check: \"send through dispatch/limit8/send(); direct adapter sends skip STOP\", R3), rosie/money-needs-bound-yes (a charge or refund effect reachable without requireBoundYes, R1), rosie/no-routine-text (customer text outside the composer: move it to fixed lines and slots), rosie/no-model-numbers (a model-sourced number in a message or effect: read it from the record, R5), rosie/layer-imports (imports into another layer's internals: use its public entry), rosie/no-forbidden-green (.skip, .only, .todo, expect(true) or expect.anything in tests; see tests/QUARANTINE.md). Each rule names its call patterns (the adapter send functions, the charge and refund effect constructors, requireBoundYes from actions/src/domain/payments/yes.ts) and reports within one file. no-forbidden-green skips a .skip or .todo whose test has a row in tests/QUARANTINE.md.",
+    "infra/lint/baseline.json holds today's violation counts per rule and file, so main stays green. Lint fails on any count above the baseline, and a ratchet test fails if baseline.json raises any count compared with origin/main.",
+    "eslint.config.mjs wires the plugin for the files each rule covers; npm run lint stays at --max-warnings=0.",
+    "Structure tests in infra/ci/, run by the existing CI-scripts step: structure-file-size (new files 3,000 lines or fewer; today's larger files listed with their size, which may only fall), structure-notbuilt-has-task (each notBuilt marker in non-test source names a task id), structure-handler-schema (a handler that differs from the latest frozen tool-api or data-access schema fails, naming the field and $defs path), structure-invariants (each .claude/factory/invariants.json entry exists, is not skipped and is not in tests/QUARANTINE.md), structure-map-links (relative links in CLAUDE.md and docs/factory/*.md resolve; CLAUDE.md has 40 lines or fewer).",
+    "Each structure test starts green on main: today's violations go in its own list, which may only shrink. Each list is compared with git show origin/main:<test file>, and an added entry fails. structure-invariants has no list: a violation on main becomes a defect-on-main card (the builder reports it as NEED). Because they pass on main, their first line is // regression-guard: <reason>.",
+    "infra/ci/rosie-lint.test.mjs: a failing and a passing snippet for each rule, with the exact message (RuleTester), the ratchet check, a quarantined skip that passes no-forbidden-green, and an added structure-list entry that fails."
+  ],
+  "proves_it_with": ["npm run lint", "npm run test:ci-scripts"],
+  "may_touch": [
+    "infra/lint/rosie-rules.mjs",
+    "infra/lint/baseline.json",
+    "eslint.config.mjs",
+    "infra/ci/structure-file-size.test.mjs",
+    "infra/ci/structure-notbuilt-has-task.test.mjs",
+    "infra/ci/structure-handler-schema.test.mjs",
+    "infra/ci/structure-invariants.test.mjs",
+    "infra/ci/structure-map-links.test.mjs",
+    "infra/ci/rosie-lint.test.mjs"
+  ],
+  "depends_on": ["F6"],
+  "defaults_allowed": [],
+  "defaults_forbidden": [],
+  "register": [],
+  "reason_class": "factory",
+  "estimate_h": 3,
+  "size_waiver": null,
+  "status": "ready",
+  "round": 0,
+  "branch": "task/F12",
+  "sha": null,
+  "evidence": [],
+  "verdicts": [],
+  "lands": "runner",
+  "do_not_try_again": [],
+  "notes": [
+    "Part 8 puts the structure tests in infra/structure/; they live in infra/ci/ so the existing CI-scripts step runs them with no workflow or pin change.",
+    "If the card would pass 400 production lines, report NEED and the planner moves structure-handler-schema to a follow-up card."
+  ]
+}

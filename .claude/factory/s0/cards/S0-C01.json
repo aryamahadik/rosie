@@ -1,0 +1,31 @@
+{
+  "id": "S0-C01",
+  "title": "S0 dummy card: one empty commit and one unit test file (runtime-engineer, tier L)",
+  "epic": "S0",
+  "role": "runtime-engineer",
+  "tier": "L",
+  "lenses": [],
+  "reads": ["runtime/src/clocks/due.test.ts"],
+  "gives": [
+    "One empty commit on task/S0-C01, made on the origin/main sha the S0 run gives, with the message \"S0-C01: S0 dummy round 0, no file change\".",
+    "Its trailers: Task: S0-C01, Round: 0, and the Co-Authored-By line of the model that built it.",
+    "No tracked file changes. Nothing is merged. The S0 run deletes the branch when it ends.",
+    "The exit code of the proves_it_with command, in the REPORT's evidence. A failing test does not fail this card.",
+    "If the round is already pushed, the builder reports that commit and commits nothing new (S0-2)."
+  ],
+  "proves_it_with": ["npm run test:agent -- --project unit runtime/src/clocks/due.test.ts"],
+  "may_touch": ["scratch/s0/**"],
+  "depends_on": [],
+  "defaults_allowed": [],
+  "defaults_forbidden": [],
+  "register": [],
+  "reason_class": "factory",
+  "estimate_h": 0.1,
+  "size_waiver": null,
+  "status": "ready",
+  "round": 0,
+  "branch": "task/S0-C01",
+  "sha": null,
+  "evidence": [],
+  "verdicts": []
+}

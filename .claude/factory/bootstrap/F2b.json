@@ -1,0 +1,61 @@
+{
+  "id": "F2b",
+  "title": "Train runner, part 2: merge with its five checks, trailer blocks, revert and main red",
+  "epic": "factory-v2",
+  "role": "release-engineer",
+  "tier": "H",
+  "lenses": [],
+  "reads": [
+    "docs/factory/design/part-3.md#D7",
+    "docs/factory/design/part-8.md#M3.10",
+    "docs/factory/design/part-8.md#M3.12",
+    "docs/factory/design/part-3.md#E2",
+    "docs/factory/design/part-3.md#D8",
+    "docs/factory/design/part-4.md#F6",
+    "infra/factory/train.mjs",
+    "infra/factory/lib.mjs",
+    ".github/workflows/ci.yml",
+    ".github/workflows/merge-check.yml",
+    "infra/ci/local-merge-check.mjs"
+  ],
+  "gives": [
+    "merge.mjs runs the four checks of part 3, D7 before any merge, check 2 first, so a moved origin/main always recuts and is never a check 1 refusal. 1: G2 succeeded on the train's head. Mode L: result.json's branch_head and rebased_commit both equal the train head, and origin_main equals the base. Mode G: the run found by run-name 'merge-check train/batch-N' (headBranch main), created after the push, concluded success, and git ls-remote origin refs/heads/train/batch-N still prints the head. For a workflow change the second run passed too. 2: origin/main, read after git fetch origin, still equals the train's base (if not, the train is dropped and its cards are cut again into a new train, reusing no check). 3: each card's train commit names its queued sha, ops/evidence/<card>/<sha>.json (GATE schema, part 3, D8) says ok and ops/verdicts/<card>/<sha>.json ({decision, reviews}) says PASS. 4: no card is listed in ops/calibration/canaries/map.json (card F15; a missing file lists none) and each card file still says training. Any failure: no merge, and the reason goes to runner.log and batch-N.json. A check 1 refusal re-runs G2 once on the same head; a second writes ops/trains/HALTED holding the line 'reason: check 1 <detail>' and raises A-STALL with the reason, and no card status changes. It then adds the owner item 'OWNER[halted-check1]: Runner halted: check 1 <detail>. Read tail -n 40 ops/trains/runner.log, fix the cause, then delete ops/trains/HALTED yourself (first-run.md Appendix C step 11)' by spawning npm run factory:state -- note <that text> in the code folder (state.mjs's note function, card F5b), with no shell and the text as one argument; if that fails or package.json has no factory:state script yet, runner.log gets the line 'owner item not recorded: <reason>' and the halt stands. Cards refused by check 3 leave the train as queue-refused (a queue.jsonl line, and the card file back to ready) with a finding naming the missing or mismatched sha, evidence or verdict; cards refused by check 4 leave with their current status. After a check 3 or 4 refusal the train is dropped and the other cards are cut again.",
+    "Then one merge. A body file holds one trailer block per card (Task, Tier, Model-Builder, Reviewed-By, Gate, Defaults, Round; part 3, E2), built from the card, its evidence and its verdicts. Then gh pr create --base main --head train/batch-N --title \"Train batch-N: <ids>\" --body-file <file>, and gh pr merge <n> --squash --match-head-commit <head> --subject \"Train batch-N: <ids> (#<n>)\" --body-file <file>, so the squash commit carries the blocks.",
+    "Check 5, after the merge: git rev-parse origin/main^{tree} must equal git rev-parse <head>^{tree}. If not: alarm A-TREE, a revert to the base tree opened and merged at once (revert.mjs), ops/trains/HALTED written, and the tick stops.",
+    "On success batch-N.json records the result merged and the merge sha, each card file gets status merged, and queue.jsonl gets one appended status line per card {card, sha, status, batch, at}; queue lines are never edited in place.",
+    "revert.mjs, npm run factory:revert -- <batch> [--apply]. Without --apply it prints the plan: the train's merge sha and the base tree it returns to. With --apply (runner only) it opens a revert PR whose tree must equal the previous base tree, merges it with --match-head-commit, and returns the train's cards to culprit.",
+    "Main red. In mode G each tick reads the newest ci.yml run on main; a red run is re-run once with gh run rerun <run id> --failed, no train is cut until the re-run ends, and a red re-run is a main red. In mode L the nightly is the cross-check: once a UTC day, train.mjs creates train/nightly-<YYYY-MM-DD> (UTC date) at origin/main in the runner's clone, then runs npm run merge-check:local -- train/nightly-<YYYY-MM-DD> --repo <runner clone> from the code folder, started like a mode-L G2, with its output in ops/trains/nightly-<YYYY-MM-DD>.log. It runs only when no train is in flight, and no train is cut until it ends. A red nightly re-runs once on the same sha, and the re-run decides: green reverts nothing and adds one runner.log line; a red that lib.mjs infraRed(result, {nightly: true}) claims raises A-INFRA and never reverts; any other red is a main red.",
+    "A main red raises A-MAINRED and reverts a train only when that train is the cause: the red run's sha (mode L: the nightly's sha; mode G: the run's head_sha) is the merge sha of the newest merged train, that train's diff changes the workflow file the red run read (mode L: .github/workflows/merge-check.yml; mode G: .github/workflows/ci.yml), and a failing step (mode L: result.json's failed_step; mode G: each failed step, by name) passed in none of that train's G2 runs. Then revert --apply acts on that train. Any other main red reverts nothing and changes no card status: train.mjs writes one card, ops/cards/MR-<n>.json, n being one more than the highest MR-<n> in ops/cards, from 1 (B4 fields; status ready; round 0; role release-engineer; tier H; lenses as npm run factory:tier -- <its may_touch> prints them, none while package.json lacks factory:tier; reason_class defect-on-main; may_touch the failing test files and every other git ls-files path that the failing step's last 40 log lines name; proves_it_with the failing step's npm command, or the npm run script whose package.json line is that step's command; gives and notes name the failing step, the failing tests and the red run's log), unless an earlier MR card has not merged, and A-MAINRED's text names that card. Each red run is decided once: ops/trains/mainred.jsonl gets one line {ts, run, sha, decision}, run being the ci.yml run id or the nightly's branch name, and a run listed there is skipped. While A-MAINRED is open, a tick cuts only defect-on-main cards (card F2a). A-MAINRED closes itself, with the words 'auto: main green', at the first of: a green main check on a newer origin/main (the nightly in mode L, the ci.yml run on main in mode G); in mode L, the merge of a train cut after it opened, whose G2 ran the nightly's steps on main's new tree; or the merge of the revert it ordered, whose tree already passed.",
+    "package.json gains factory:revert = node infra/factory/revert.mjs. infra/ci/factory-merge.test.mjs and infra/ci/factory-revert.test.mjs run on throwaway bare repos with a stub gh: each check refusing (a canary-map id included), with one test per refusal path (check 1 re-runs once, then writes HALTED with 'reason: check 1' and A-STALL and marks no card culprit, with the owner item reaching a stub factory:state script in a temp code folder's package.json, and with no factory:state script the same halt plus the 'owner item not recorded' line; origin/main advanced between the cut and G2 giving a dropped and recut train with no HALTED; check 3 leaves its cards queue-refused with the finding; check 4 keeps the status; the train dropped and the others cut again), the trailer body, a tree mismatch leading to A-TREE, the revert and HALTED, and a revert whose tree differs being refused. factory-train.test.mjs gains the green-to-merge path and the nightly: an interrupted SIGTERM result gives A-INFRA and no revert PR; red then green gives no revert and one runner.log line; a red-red nightly on the tree the newest train's G2 passed opens no revert PR, raises A-MAINRED, writes the MR card and cuts no other card on the next tick, and that card's train merging closes A-MAINRED, as a later green nightly would; a red run already listed in mainred.jsonl never decided again on a later tick; a red-red nightly in a step that the newest train's G2 never ran, after that train changed merge-check.yml, reverts that train; in mode G a red ci.yml run is re-run once, and a green re-run reverts nothing; and its branch name passes the regex read from the repo's own .github/workflows/merge-check.yml."
+  ],
+  "proves_it_with": ["npm run test:ci-scripts"],
+  "may_touch": [
+    "infra/factory/merge.mjs",
+    "infra/factory/revert.mjs",
+    "infra/factory/train.mjs",
+    "infra/factory/lib.mjs",
+    "infra/ci/factory-merge.test.mjs",
+    "infra/ci/factory-revert.test.mjs",
+    "infra/ci/factory-train.test.mjs",
+    "package.json"
+  ],
+  "depends_on": ["F2a"],
+  "defaults_allowed": [],
+  "defaults_forbidden": [],
+  "register": [],
+  "reason_class": "factory",
+  "estimate_h": 2,
+  "status": "ready",
+  "round": 0,
+  "branch": "task/F2b",
+  "sha": null,
+  "evidence": [],
+  "verdicts": [],
+  "lands": "bootstrap",
+  "do_not_try_again": [],
+  "notes": [
+    "The evidence and verdict files are written later by F4's gate and F5a's queue; this card fixes the formats it reads, and its tests use fixtures.",
+    "Only the runner merges once F3 has merged. The squash commit's trailer blocks are what npm run factory:state -- rebuild reads.",
+    "G2 and the main check run the same steps on the same tree (check 5 proves the tree), so a main red after a green G2 comes from a date-dependent or flaky test, host drift or a change outside the trains, unless the train changed the workflow that went red. Reverting the train then would send innocent cards to culprit and leave the failure on main."
+  ]
+}

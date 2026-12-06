@@ -1,0 +1,13 @@
+{
+  "_format": "Old work held until the one-time audit has exited (part 4, F2). The planner may card an entry during the audit with npm run factory:card -- new, but npm run factory:wave -- make picks none of these cards until npm run factory:audit -- status says the audit has exited (card F5b). If one is needed sooner, it runs only as an audit-hole card after an attacker test for it has failed.",
+  "checked_at": "2026-12-05",
+  "main": "ef1ab420",
+  "recard": [
+    {
+      "from": "task/T-1357",
+      "head_prefix": "ea0c28107eca",
+      "date": "2026-11-13",
+      "as": "An H safety card for today's dispatcher: a failed safety line's retry runs as a safety run. The old commit is reference only; it is never rebased."
+    }
+  ]
+}

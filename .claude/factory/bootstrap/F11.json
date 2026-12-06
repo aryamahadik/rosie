@@ -1,0 +1,70 @@
+{
+  "id": "F11",
+  "title": "Mutation tooling: Stryker configs, mutate, mutate:sql, mutate:line",
+  "epic": "factory-v2",
+  "role": "release-engineer",
+  "tier": "H",
+  "lenses": [],
+  "reads": [
+    "docs/factory/design/part-4.md#F2",
+    "docs/factory/design/part-8.md#M4.9",
+    "docs/factory/design/part-8.md#M3.30",
+    "docs/factory/design/part-2.md#B3",
+    "db/migrations/0008_core_reservations.sql",
+    "db/migrations/0004_core_handles_phones.sql",
+    "db/repo/reservations.int.test.ts",
+    "db/repo/test-db.ts",
+    "vitest.config.ts",
+    "infra/factory/lib.mjs"
+  ],
+  "gives": [
+    "stryker/money.conf.json, booking.conf.json, stop.conf.json and safety.conf.json: the Vitest runner with vitest.configFile stryker/vitest.config.ts (the unit and integration projects only); incremental true; tempDirName is scratch/stryker/<area>/tmp; the incremental file and reports stay in scratch/stryker/<area>/. cleanTempDir is 'always'. Thresholds high 90, low 80, break 75, a floor that only rises (audit (b) raises it to the audited score through an H card, card F5c); mutate lists covering the area's files from part 2, B3 (28, 17, 44 and 13 files; the REPORT names any count that differs, with the reason).",
+    "infra/mutation/mutate.mjs: npm run mutate -- <area> [--incremental] [--dry-run | --smoke | --stop], area money, booking, stop, safety or all. Concurrency is max(2, host.perf_cores - 2), read from ops/factory/phase0.json through lib.mjs (2 when the field is missing). mutate.mjs holds scratch/stryker/.lock (its pid) while it runs. --dry-run prints the config and file count without starting Stryker, so it works before the install. --smoke runs Stryker with dryRunOnly (the initial test run only) and fails when Stryker is not installed. npm run mutate -- <area> --stop kills a run's process group. Each area prints and writes scratch/stryker/<area>/result.json {area, sha, killed, timeout, survived, no_coverage}: results keep the killed and timeout counts apart.",
+    "infra/mutation/mutate-sql.mjs (npm run mutate:sql) writes each mutant as edited copies of the migration files under scratch/mutate-sql/<k>/: drop each EXCLUDE constraint of db/migrations/0008_core_reservations.sql (lines 65-66, 67-68); widen class_seats_taken_within_capacity (line 32); drop phones_stop_closes_chat (0004, line 56); drop NOT NULL on phones.stopped (0004, line 45). It first runs the guarding integration files once unmutated. Each copy is first migrated into a scratch database that it drops afterwards; a copy that does not migrate is invalid, never killed. Then it runs the files that guard it with MIGRATIONS_DIR set to that folder. It never connects to a rosie_it_tmpl_* database, and at the end drops the templates its copies made (named by infra/scripts/migrations-hash.mjs once F7 has merged; IS_TEMPLATE false first). It prints and writes scratch/mutate-sql/result.json {sha, mutants: [{mutant, result: killed|survived|invalid}]}, and exits 1 only when the unmutated run fails or a copy is invalid, so survivors go to audit (b).",
+    "infra/mutation/mutate-line.mjs (npm run mutate:line -- <file>:<line> --tests <files> [--sha <sha>]), for the refuter: a fixed clone at scratch/mutation/line/, reset with git fetch and git clean -xfd -e node_modules, then git checkout --detach <sha> (default origin/main); npm ci when the clone is new or package-lock.json changed. It runs the named tests once unmutated (a failure prints invalid), removes that one line, runs them again, prints killed, survived or invalid, and exits 0. npm run mutate:line prints busy and exits 3 at once while scratch/stryker/.lock or its own lock is held; the refuter retries once.",
+    "tests/mutation/EQUIVALENT.md: a header and an empty table (mutant id, file and line, operator, reason, the Opus auditor's signature and date). A row counts only when it lands through an auditor card: gate step 2 (card F4) fails other cards that add one, and audit.mjs (card F5c) counts only rows from an auditor card's train merge.",
+    "The two dev packages. Round 0 builds everything else, pushes, and reports NEED with this text for the CTO: in the code folder run git fetch origin and git worktree add --detach scratch/f11-install origin/task/F11, then in scratch/f11-install: npm install --save-dev --save-exact @stryker-mutator/core@<v> @stryker-mutator/vitest-runner@<v>, <v> being the newest version whose npm view @stryker-mutator/vitest-runner@<v> peerDependencies accepts the repo's Vitest (if none does, install nothing and tell the lead), git add package.json package-lock.json, git commit -m \"F11: Stryker dev packages\", git push origin HEAD:refs/heads/task/F11; then git worktree remove scratch/f11-install. The build continues from your commit. package-lock.json changes only by that install.",
+    "package.json: mutate, mutate:sql and mutate:line, each node infra/mutation/<script>.mjs. infra/ci/mutation-tools.test.mjs checks the config shape and thresholds, each tempDirName ending in /tmp, stryker/vitest.config.ts's project list, that each area's break is at least origin/main's (git show origin/main:stryker/<area>.conf.json; an area not yet on origin/main is skipped), the concurrency for a stub phase0.json, both counts in result.json, the --dry-run output, --smoke failing without Stryker, mutate-line on a throwaway file (killed, survived, invalid when the unmutated run fails, busy while the lock is held, the clone at --sha), and that mutate-sql's copies differ from db/migrations only in the named lines and that a copy that does not migrate is invalid."
+  ],
+  "proves_it_with": [
+    "npm run mutate -- stop --dry-run",
+    "npm run mutate -- stop --smoke",
+    "npm run mutate:sql",
+    "npm run test:ci-scripts"
+  ],
+  "may_touch": [
+    "stryker/money.conf.json",
+    "stryker/booking.conf.json",
+    "stryker/stop.conf.json",
+    "stryker/safety.conf.json",
+    "stryker/vitest.config.ts",
+    "infra/mutation/mutate.mjs",
+    "infra/mutation/mutate-sql.mjs",
+    "infra/mutation/mutate-line.mjs",
+    "tests/mutation/EQUIVALENT.md",
+    "infra/ci/mutation-tools.test.mjs",
+    "package.json",
+    "package-lock.json"
+  ],
+  "depends_on": ["F13"],
+  "defaults_allowed": [],
+  "defaults_forbidden": [],
+  "register": [],
+  "reason_class": "factory",
+  "estimate_h": 2,
+  "size_waiver": null,
+  "status": "ready",
+  "round": 0,
+  "branch": "task/F11",
+  "sha": null,
+  "evidence": [],
+  "verdicts": [],
+  "lands": "runner",
+  "do_not_try_again": [],
+  "notes": [
+    "Audit (b) needs this card merged with the packages installed. The CTO's install is the only dependency change (first-run.md, Appendix C, CTO step 5).",
+    "When the CTO says the install commit is pushed, the lead runs npm run factory:card -- unpark F11 '<the CTO's words>' in an interactive session (master prompt 7.5); that sets the card ready and keeps its round. The build continues from the CTO's commit, a human commit with no Round: trailer, so the met need costs no fix round.",
+    "Depends on F13 only to keep package.json edits apart. F7 no longer waits for this card; whichever of the two merges second rebases (part 3, D5).",
+    "OD-stryker: if no Stryker release accepts the repo's Vitest major version, nothing is installed and the NEED goes to the owner and the CTO, naming the newest pair found and the options: that pair with legacy-peer-deps=true in .npmrc (the recommended default, kept only if the smoke run passes in all four areas; .npmrc then joins may_touch) or a Vitest upgrade card. Audit (b) stays open until one of them chooses."
+  ]
+}

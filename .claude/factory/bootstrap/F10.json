@@ -1,0 +1,61 @@
+{
+  "id": "F10",
+  "title": "Sharded merge-check jobs for mode G",
+  "epic": "factory-v2",
+  "role": "release-engineer",
+  "tier": "H",
+  "lenses": [],
+  "reads": [
+    "docs/factory/design/part-5.md#G1",
+    "docs/factory/design/part-5.md#G2",
+    "docs/factory/design/part-8.md#M4.5",
+    ".github/workflows/merge-check.yml",
+    ".github/workflows/ci.yml",
+    "infra/ci/ci-triggers.test.mjs",
+    "infra/ci/local-merge-check.mjs",
+    "infra/ci/ci-contract-database.test.mjs",
+    "infra/ci/parity-inputs.mjs"
+  ],
+  "gives": [
+    "merge-check.yml jobs, each starting with the five setup steps the parity jobs repeat (merge-check.yml:258-294: branch check, checkout, rebase, Node setup, npm ci): static (format:check, lint, typecheck, contracts:types, contracts:check, the three guards), unit 1/2 and 2/2 (npm run test:unit -- --shard=<k>/2), workers (npm run test:workers), contract (npm run test:contract), integration 1/3 to 3/3 (npm run test:integration -- --shard=<k>/3), scenario plus e2e, scripts (test:scripts, the CI-scripts step, test:linq-probe), the existing parity-inputs and parity jobs, and summary (needs every job; fails if any failed). The workers, contract, integration, scenario plus e2e and scripts jobs carry the identical postgres service block and DATABASE_URL and run the pg-tune step (card F8) just before their first test step; the scripts and integration jobs run npm run migrate before their tests.",
+    "Kept: workflow_dispatch only, the branch regex, contents: read, no secrets, the run-name. ci.yml stays push-to-main only, with exactly one job, checks.",
+    "ci-triggers.test.mjs: 'every run step of ci's job is also a run step of merge-check's merge-check job' becomes '... a run step of some merge-check job', except npm test, which counts as covered when the merge-check jobs run npm run test:unit -- --shard=<k>/<n> for every k from 1 to n, npm run test:workers and npm run test:contract.",
+    "local-merge-check.mjs reads the per-job step lists and still runs the jobs one after another on the host (the setup steps once; each sharded command runs once, unsharded); local-merge-check.test.mjs keeps the expected steps per job.",
+    "Pins in this card: ci-contract-database.test.mjs (each job that runs the contract project has the service and DATABASE_URL), ci-postgres-service.test.mjs (the service block identical wherever it appears, and present in every job that runs the workers, e2e-workers, contract or integration project, or the scripts step), ci-linq-probe.test.mjs, parity-inputs.mjs and parity-inputs.test.mjs (the parity jobs and their needs), and parity-placement.test.mjs."
+  ],
+  "proves_it_with": ["npm run test:ci-scripts"],
+  "may_touch": [
+    ".github/workflows/merge-check.yml",
+    "infra/ci/ci-triggers.test.mjs",
+    "infra/ci/local-merge-check.mjs",
+    "infra/ci/local-merge-check.test.mjs",
+    "infra/ci/ci-contract-database.test.mjs",
+    "infra/ci/ci-postgres-service.test.mjs",
+    "infra/ci/ci-linq-probe.test.mjs",
+    "infra/ci/parity-inputs.mjs",
+    "infra/ci/parity-inputs.test.mjs",
+    "infra/ci/parity-placement.test.mjs"
+  ],
+  "depends_on": ["F9", "F7"],
+  "defaults_allowed": [],
+  "defaults_forbidden": [],
+  "register": [],
+  "reason_class": "factory",
+  "estimate_h": 2,
+  "size_waiver": null,
+  "status": "ready",
+  "round": 0,
+  "branch": "task/F10",
+  "sha": null,
+  "evidence": [],
+  "verdicts": [],
+  "lands": "runner",
+  "do_not_try_again": [],
+  "requires_mode": "G",
+  "notes": [
+    "Useful only in mode G: wave make picks it only while ops/factory/mode.json says G.",
+    "infra/ci/README.md is left to F14, which describes the jobs, so this card and F14 never overlap.",
+    "Depends on F7 so the integration shards also cover integration-serial: run-integration.mjs passes --shard to both projects.",
+    "This card changes merge-check.yml, so its G2 runs twice (card F2a): in mode G, merge-check is dispatched with main's workflow and with the train's own (--ref train/batch-N); in mode L, a second local run uses --workflow-from-branch (card F9). Both must pass."
+  ]
+}

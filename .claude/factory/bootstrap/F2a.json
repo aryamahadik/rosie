@@ -1,0 +1,63 @@
+{
+  "id": "F2a",
+  "title": "Train runner, part 1: shared library, lock, cut, renumber, G2 start and poll, probe, baseline and mutation requests",
+  "epic": "factory-v2",
+  "role": "release-engineer",
+  "tier": "H",
+  "lenses": [],
+  "reads": [
+    "docs/factory/design/part-3.md#D7",
+    "docs/factory/design/part-2.md#C6",
+    "docs/factory/design/part-8.md#M3.9",
+    "docs/factory/design/part-8.md#M3.29",
+    "docs/factory/design/part-3.md#D6",
+    "docs/factory/design/part-5.md#G2",
+    "docs/factory/design/part-4.md#F2",
+    "docs/factory/design/part-8.md#M6.3",
+    "infra/ci/local-merge-check.mjs",
+    ".github/workflows/merge-check.yml",
+    "infra/scripts/migrate.mjs",
+    "infra/watchdog/install.sh"
+  ],
+  "gives": [
+    "infra/factory/lib.mjs, shared by every factory script: the ops folder (ROSIE_OPS_DIR, else the ops folder of the main checkout, found with git rev-parse --git-common-dir so that worktrees find it); atomic JSON writes (temp file, then rename); a mkdir lock with a stale-pid check; git and gh runners that use no shell and never print remote URLs or tokens; alarm(id, text), which creates ops/alarms/ when it is missing and appends {ts, id, text} to ops/alarms/alarms.jsonl; openAlarms(), the ids whose newest line there is not a close line (card F5b writes those); and infraRed(result, {nightly, lockfile}), true when a red belongs to the host or the runner, never to a card: result.json's failed_step is 'Start the postgres service (a throwaway database in the local rosie-pg)', 'Check out the branch (full history)', 'Set up Node (version from .nvmrc)', 'Install from the lockfile' (only when lockfile is false: no card in the run changes package.json or package-lock.json), or the local job's 'Read merge-check.yml at origin/main' or 'the runner'; or interrupted is not null; or, for the nightly only, failed_step is 'Rebase onto origin/main (a conflict fails the run)'.",
+    "train.mjs --auto runs one tick. It takes ops/trains/.runner.lock (another live holder: exit 0 at once), keeps its clone at ~/.rosie-runner/clone (cloned from origin if missing) and reads ops/queue/queue.jsonl. With no train in flight and no --probe, --baseline or nightly run going, it cuts train/batch-N, N being the highest train/batch-* on origin plus 1 and never below 348: up to 6 queued cards, or 3 if any is H, in queue order; at most 1 migration card, a migration card being one whose diff adds or changes a file under db/migrations/ (git diff --name-only origin/main...<sha> -- db/migrations/), never a card field; no card listed in ops/calibration/canaries/map.json (card F15; a missing file lists none); cards whose depends_on are not all on origin/main (found by their 'Task: <id>' trailer lines) are skipped. Each card is added with git merge --squash <queued sha> and committed alone: git commit --allow-empty -m \"Card <id>: <queued sha>\". A conflict runs git reset --hard to the last good commit and gives that card status rebase, and the rest continue; the others get status training. The train is linear on its base. The train branch is pushed once, never with force, and never moved.",
+    "Renumbering: a card's db/migrations/9999_<slug>.sql files, in the order of the card's migration_order list when it has one, else in slug order, become <next>_<slug>.sql, <next+1>_<slug>.sql and so on, <next> being the highest number on origin/main plus 1. Each is a git mv committed alone as 'Renumber: 9999_<slug> -> <n>_<slug>'. A migration that already has a number (replays R2 and R3: 0041 to 0043) is kept when it follows the highest number on origin/main; a collision sends that card to rebase.",
+    "G2. Mode L: after git fetch origin in the runner's clone, npm run merge-check:local -- train/batch-N --repo <runner clone>, with the code folder as cwd, started with child_process.spawn(..., {detached: true, stdio: ['ignore', <log fd>, <log fd>]}) and child.unref(); its output goes to ops/trains/g2-<N>.log, never the tick's stdout, and each tick reads its result file. Mode G: gh workflow run merge-check.yml -f branch=train/batch-N, the run found by its run-name and polled with gh run view at most once a minute and 9 times a tick; after a rate-limit reply (HTTP 403 or 429) no gh call is made before the core reset time that gh api rate_limit prints, and none within 60 s. G is used only while ops/factory/mode.json says G and merge-check.yml on origin/main has a run-name line (F9 adds it), else L. When the train's diff lists a file under .github/workflows/, a second run must pass too: mode G dispatches it with --ref train/batch-N once the first has completed (both share one concurrency group); mode L runs merge-check:local again with --workflow-from-branch, the option F9 adds, and until a 'Task: F9' trailer is on origin/main runner.log says that run was skipped. A tick waits 9 minutes or less.",
+    "ops/trains/batch-N.json holds the TRAIN record {n, base, head, cards, mode, run, pid, lstart, result, load, wave_in_flight}: a mode-L run's pid and start time (ps -o lstart= -p <pid>), load {start, end} from os.loadavg()[0], and whether ops/STATE.md lists a run in flight. A mode-L run with no result file whose process is gone, has another start time, or has a command line naming neither merge-check:local nor local-merge-check.mjs is lost; there is no fixed time limit, since merge-check.yml's timeouts apply. In mode G, a dispatch with no started job within 10 minutes, or a run still open 15 minutes past the sum of the workflow's timeout-minutes, is lost. A lost run or an infraRed() red is re-run once on the same sha; a second raises A-INFRA, changes no card status and reverts nothing, with retries at most hourly, and A-INFRA closes itself when a G2 on that train completes. Other green and red results call merge.mjs and bisect.mjs through a dynamic import. While a file is missing (before F2b or F2c) the train waits as green-waiting-merge or red-waiting-bisect, and nothing merges. ops/trains/HALTED, when present, stops every tick before it cuts or merges, and so does an open A-REVIEW, A-CALIB, A-HONEST, A-SECRET, A-TREE or A-INVARIANT in ops/alarms/alarms.jsonl; while A-MAINRED is open (card F2b), a tick cuts only cards whose card file says reason_class defect-on-main; while A-HOST is open no G2, nightly, baseline or mutation run starts. Each tick adds one line to ops/trains/runner.log, starting with its UTC time as date -u +%Y-%m-%dT%H:%M:%SZ prints it (first-run.md 4.6, step 0 reads it); a runner.log over 5 MB is first renamed to runner.log.1.",
+    "--probe and --baseline start only with no train in flight, and no train is cut while they run. --probe first reads gh repo view --json visibility: a private repo gives mode L with reason 'private repo' and no dispatch. Otherwise it pushes train/probe-actions-<n> at origin/main, dispatches merge-check, finds its run (the newest workflow_dispatch run of merge-check.yml created after the dispatch) and writes ops/factory/mode.json: mode G if a job started within 10 minutes and finished, else L, with reason, probed_at and next_probe_after (7 days later). --auto runs the probe when mode is null or next_probe_after has passed. --baseline creates train/audit-baseline-<n> at origin/main and runs the full merge-check on it twice (mode L, and mode G as well when mode.json says G); each mode-L run starts like a mode-L G2, logs to ops/trains/g2-baseline-<n>.log and passes --fresh once a 'Task: F9' trailer is on origin/main. --auto serves ops/audit/requests/a.json this way (one that falls due while a train is in flight waits) and writes ops/audit/requests/a.result.json {sha, runs: [{mode, ok, seconds, load, wave_in_flight}]}.",
+    "Mutation requests: --auto serves ops/audit/requests/b.json by starting npm run mutate -- all (all --incremental on a re-run, then npm run mutate:sql when a migration merged since) detached, as a mode-L G2 is started, with its output under scratch/factory/logs/, and writes ops/audit/requests/b.result.json {sha, areas: [{area, killed, timeout, survived, no_coverage}]}. ops/audit/requests/recheck.json is served the same way with mutate -- all --incremental and mutate:sql, writing recheck.result.json. A request waits while package.json has no mutate script. Once a UTC day, when ops/owner/REPORT-<date>.md for that UTC date is missing, a tick calls the daily() export of infra/factory/report.mjs through a dynamic import that skips while that file is missing, so a report appears even when no session runs. status prints 20 lines or fewer (lock holder, mode, train in flight, queue length, last 3 trains, halt reason) and is the only mode open to agents.",
+    "infra/factory/com.rosfield.rosie-train.plist (a template with @CODE_DIR@, @HOME@ and @PATH@; StartInterval 600; RunAtLoad; AbandonProcessGroup true; ProcessType Interactive; runs /bin/zsh -lc 'npm run factory:train -- --auto' in the code folder; logs to ops/trains/runner.log), install-train.sh (fills @PATH@ and @HOME@ from the CTO's shell; checks node, npm, git and gh the way the job runs them, with env -i HOME=\"$HOME\" PATH=\"<filled PATH>\" /bin/zsh -lc 'command -v <tool>', then node --version, refusing a node below 22.12 or outside 22.x, with no jq; takes --yes and --render <file>) and uninstall-train.sh. package.json: factory:train = node infra/factory/train.mjs, test:factory = node --test \"infra/ci/factory-*.test.mjs\". infra/ci/factory-lib.test.mjs and infra/ci/factory-train.test.mjs run on throwaway bare repos with a stub merge-check and a stub gh on PATH: cut limits, the dependency skip, renumbering (one card with two 9999_ files gets two numbers in a row; two migration cards never share a train), a canary-map id skipped, conflict to rebase, the lock, the halt, no cut or merge while each of A-REVIEW, A-CALIB, A-HONEST, A-SECRET, A-TREE and A-INVARIANT is open and a cut once it is closed, a cut of only defect-on-main cards while A-MAINRED is open, no G2 while A-HOST is open, the runner.log time prefix and its rotation, and the probe and baseline records. Also: alarm() creating ops/alarms/; a stub merge-check that runs a real git rebase origin/main and writes branch_head and rebased_commit as local-merge-check.mjs does, with rebased_commit equal to the train head for three card shapes (A changes line 10 while B changes line 11, then restores it and changes line 15; A adds line X while B adds X and removes it in a later commit; the first shape with A already squash-merged to main and B alone in the next train); the stub G2's process group (ps -o pgid=) differing from the tick's; an interrupted SIGHUP result giving one re-run and no culprit; a live run at 140 minutes not killed; a train that changes the lockfile and fails at Install from the lockfile taking the red path, not a re-run; --baseline and --probe waiting for a train in flight, and an a.json that falls due during a train waiting; a private repo giving L; the load fields; a workflow change running two G2s in each mode; b.json and recheck.json served by a stub mutate, and waiting with none; the daily report run once a UTC day and skipped while report.mjs is missing; and, on macOS only (elsewhere t.skip inside the test body), the --render output passing plutil -lint, with plutil -extract showing both keys."
+  ],
+  "proves_it_with": ["npm run test:factory", "npm run test:ci-scripts"],
+  "may_touch": [
+    "infra/factory/lib.mjs",
+    "infra/factory/train.mjs",
+    "infra/factory/com.rosfield.rosie-train.plist",
+    "infra/factory/install-train.sh",
+    "infra/factory/uninstall-train.sh",
+    "infra/ci/factory-lib.test.mjs",
+    "infra/ci/factory-train.test.mjs",
+    "package.json"
+  ],
+  "depends_on": ["F1"],
+  "defaults_allowed": [],
+  "defaults_forbidden": [],
+  "register": [],
+  "reason_class": "factory",
+  "estimate_h": 3,
+  "status": "ready",
+  "round": 0,
+  "branch": "task/F2a",
+  "sha": null,
+  "evidence": [],
+  "verdicts": [],
+  "lands": "bootstrap",
+  "do_not_try_again": [],
+  "notes": [
+    "Factory tests live in infra/ci/ so the existing CI-scripts step (node --test \"infra/ci/*.test.mjs\") runs them with no workflow or pin change; part 8 says infra/factory/, but no CI step reads that folder.",
+    "The runner is a plain script under launchd and uses no model tokens. The CTO installs it after F2c (first-run.md 4.5, step 8).",
+    "A concurrent index goes alone in its own file (part 3, D6), so a card with two new migrations is normal; the runner, never the builder, gives them their numbers.",
+    "Over the 400-line production guide (library, train, installer); bootstrap mode has no size gate, and part 6, I3 fixed the split into F2a, F2b and F2c."
+  ]
+}
